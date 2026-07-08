@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and roles",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "commission_roles": { "type": "string", "description": "JSON stringified array of roles" }
+      },
+      "required": ["email", "name", "role"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "Application settings",
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" }
+      },
+      "required": ["value"]
+    },
+    "ICPStatus": {
+      "title": "ICPStatus",
+      "description": "Disbursement status for an analytic account",
+      "type": "object",
+      "properties": {
+        "is_disbursed": { "type": "boolean" }
+      },
+      "required": ["is_disbursed"]
+    },
+    "ExpensesManual": {
+      "title": "ExpensesManual",
+      "description": "Manual expenses for an analytic account",
+      "type": "object",
+      "properties": {
+        "expenses_2": { "type": "number" }
+      },
+      "required": ["expenses_2"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles"
+    },
+    "/settings/{settingKey}": {
+      "schema": { "$ref": "#/entities/Setting" },
+      "description": "Stores app settings"
+    },
+    "/icp_status/{analyticAccountId}": {
+      "schema": { "$ref": "#/entities/ICPStatus" },
+      "description": "Stores disbursement status per analytic account"
+    },
+    "/expenses_manual/{analyticAccountId}": {
+      "schema": { "$ref": "#/entities/ExpensesManual" },
+      "description": "Stores manual expenses per analytic account"
+    }
+  }
+}

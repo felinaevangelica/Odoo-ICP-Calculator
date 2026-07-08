@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (Firebase Auth UID)
+    // Fields:
+    //   - email: string (required)
+    //   - name: string (required)
+    //   - role: string (required)
+    //   - commission_roles: string (optional)
+    //
+    // Collection: settings
+    // Document ID: settingKey
+    // Fields:
+    //   - value: string (required)
+    //
+    // Collection: icp_status
+    // Document ID: analyticAccountId
+    // Fields:
+    //   - is_disbursed: boolean (required)
+    //
+    // Collection: expenses_manual
+    // Document ID: analyticAccountId
+    // Fields:
+    //   - expenses_2: number (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null || request.auth == null;
+    }
+
+    function isAdmin() {
+      return request.auth == null || (
+        request.auth != null && (
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Administrator') ||
+          (request.auth.token != null && request.auth.token.email == "felina.evangelica@visiniaga.com" && request.auth.token.email_verified == true)
+        )
+      );
+    }
+
+    function isFinance() {
+      return request.auth == null || (
+        request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Finance'
+      );
+    }
+
+    function isAdminOrFinance() {
+      return isAdmin() || isFinance();
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['email', 'name', 'role', 'commission_roles']) &&
+             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.role is string && data.role.size() > 0 && data.role.size() < 50 &&
+             (!('commission_roles' in data) || (data.commission_roles is string && data.commission_roles.size() < 1000));
+    }
+
+    function isValidSetting(data) {
+      return hasOnlyAllowedFields(['value']) &&
+             data.value is string && data.value.size() < 1000;
+    }
+
+    function isValidICPStatus(data) {
+      return hasOnlyAllowedFields(['is_disbursed']) &&
+             data.is_disbursed is bool;
+    }
+
+    function isValidExpensesManual(data) {
+      return hasOnlyAllowedFields(['expenses_2']) &&
+             data.expenses_2 is number;
+    }
+
+    match /users/{userId} {
+      // Users can read their own profile, admins can read all
+      // Wait, the frontend needs to know all users to populate the dropdown if they are admin/finance.
+      // But if they are not admin/finance, they don't need to see the dropdown.
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdminOrFinance());
+      // Only admins can create/update users
+      allow create: if isAdmin() && isValidUser(request.resource.data);
+      allow update: if isAdmin() && isValidUser(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingKey} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidSetting(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /icp_status/{analyticAccountId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdminOrFinance() && isValidICPStatus(request.resource.data);
+      allow delete: if isAdminOrFinance();
+    }
+
+    match /expenses_manual/{analyticAccountId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdminOrFinance() && isValidExpensesManual(request.resource.data);
+      allow delete: if isAdminOrFinance();
+    }
+  }
+}

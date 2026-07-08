@@ -1,0 +1,78 @@
+2-import { ICPEngine } from '../services/icpEngine';
+3-import { useAuth } from '../context/AuthContext';
+4-
+5-export function Simulation() {
+6-  const { user } = useAuth();
+7:  const [untaxed, setUntaxed] = useState<number>(0);
+8-  const [gp, setGp] = useState<number>(0);
+9-  const [leadType, setLeadType] = useState<string>('All Project');
+10-  const [topDays, setTopDays] = useState<string>('30');
+11-  const [overdue, setOverdue] = useState<number>(15);
+12-  const [isInstalasi, setIsInstalasi] = useState<boolean>(true);
+--
+48-  const showComPMO = hasRole('PMO');
+49-  const showComITManager = hasRole('IT Manager');
+50-  const showComITSPV = hasRole('IT SPV');
+51-  const showComITEngineer = hasRole('IT Engineer');
+52-
+53:  const gpPercent = untaxed > 0 ? gp / untaxed : 0;
+54-  const isRetail = leadType.toLowerCase().includes('retail');
+55-
+56-  const result = useMemo(() => {
+57-    // Create a mock row for ICPEngine
+58-    const mockRow = {
+59:      revenue: untaxed,
+60:      cogs: untaxed - gp, // gp = revenue - cogs (assuming no expenses for simulation)
+61-      expenses: 0,
+62-      expenses_2: 0,
+63-      kickback: 0,
+64-      pph_2_percent: pphNominal,
+65-      lead_type: leadType,
+--
+81-      it_name: (!isRetail && isInstalasi) ? 'Mock IT' : '-',
+82-    };
+83-
+84-    // We pass 0 for YTD since we are using explicit levelling inputs
+85-    return ICPEngine.calculateRow(mockRow, 0, 0);
+86:  }, [untaxed, gp, leadType, overdue, topDays, isInstalasi, levellingSales, levellingSolusi, hasEc, nominalEc, hasCrmInternal, hasCrmLead, isRetail]);
+87-
+88-  const formatCurrency = (val: any) => {
+89-    if (typeof val === 'number') {
+90-      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(val);
+91-    }
+--
+111-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+112-                  <span className="text-slate-500 sm:text-sm">Rp</span>
+113-                </div>
+114-                <input 
+115-                  type="text" 
+116:                  value={untaxed === 0 ? '' : untaxed.toLocaleString('id-ID')} 
+117-                  onChange={e => {
+118-                    const val = e.target.value.replace(/[^0-9]/g, '');
+119-                    setUntaxed(val ? parseInt(val, 10) : 0);
+120-                  }}
+121-                  className="w-full pl-10 border-slate-300 rounded-md shadow-sm focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm"
+--
+269-          </div>
+270-
+271-          <div className="space-y-3 pt-2">
+272-            <div className="bg-emerald-50 p-4 rounded-lg border border-emerald-100 text-xs font-mono space-y-1">
+273-              <p className="font-bold text-emerald-800 mb-2">Calculation Breakdown:</p>
+274:              <p>Revenue: {formatCurrency(untaxed)}</p>
+275:              <p>COGS: {formatCurrency(untaxed - gp)}</p>
+276-              <p>Margin (Revenue - COGS): {formatCurrency(gp)}</p>
+277-              <p>PPH 2%: - {formatCurrency(Math.abs(pphNominal))}</p>
+278-              <div className="border-t border-emerald-200 my-1 pt-1 font-bold">
+279-                <p>Profit (GP Inv): {formatCurrency(result.gp_inv)}</p>
+280-              </div>
+281-              <details className="mt-2">
+282-                <summary className="cursor-pointer text-emerald-600 hover:text-emerald-700">Raw Data (Debug)</summary>
+283-                <pre className="mt-1 text-[10px] overflow-auto max-h-32 p-2 bg-slate-800 text-slate-200 rounded">
+284-                  {JSON.stringify({
+285:                    revenue: untaxed,
+286:                    cogs: untaxed - gp,
+287-                    pph: pphNominal,
+288-                    absPph: Math.abs(pphNominal),
+289-                    gp_inv: result.gp_inv
+290-                  }, null, 2)}
+291-                </pre>
